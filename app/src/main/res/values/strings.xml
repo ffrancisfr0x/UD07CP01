@@ -12,6 +12,8 @@
     <string name="limpiar_titulo">Eliminar todas las películas</string>
     <string name="limpiar_mensaje">¿Estás seguro de que quieres eliminar la lista completa?</string>
     <string name="lista_eliminada">Se ha eliminado la lista completa</string>
+    <string name="lista_recargada">Lista recargada</string>
+    <string name="pelicula_eliminada">Se ha eliminado «%1$s»</string>
     <string name="eliminar_titulo">Eliminar %1$s</string>
     <string name="eliminar_mensaje">¿Estás seguro de que quieres eliminar %1$s?</string>
 

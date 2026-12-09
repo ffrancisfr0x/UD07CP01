@@ -4,15 +4,16 @@ import android.view.ContextMenu
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.ud07cp01.R
 import com.example.ud07cp01.databinding.ItemPeliculaBinding
 import com.example.ud07cp01.model.Pelicula
 
 class PeliculaAdapter(
-    private val peliculas: List<Pelicula>,
     private val alPulsar: (Pelicula) -> Unit
-) : RecyclerView.Adapter<PeliculaAdapter.PeliculaViewHolder>() {
+) : ListAdapter<Pelicula, PeliculaAdapter.PeliculaViewHolder>(PeliculaDiffCallback()) {
     class PeliculaViewHolder(private val binding: ItemPeliculaBinding) :
         RecyclerView.ViewHolder(binding.root), View.OnCreateContextMenuListener {
         init {
@@ -38,15 +39,21 @@ class PeliculaAdapter(
     }
 
     override fun onBindViewHolder(holder: PeliculaViewHolder, position: Int) {
-        val pelicula = peliculas[position]
+        val pelicula = getItem(position)
         holder.render(pelicula)
         holder.itemView.setOnClickListener { alPulsar(pelicula) }
     }
-
-    override fun getItemCount(): Int = peliculas.size
 
     companion object {
         const val MENU_ELIMINAR = 1
         const val MENU_EDITAR = 2
     }
+}
+
+class PeliculaDiffCallback : DiffUtil.ItemCallback<Pelicula>() {
+    override fun areItemsTheSame(oldItem: Pelicula, newItem: Pelicula): Boolean =
+        oldItem.id == newItem.id
+
+    override fun areContentsTheSame(oldItem: Pelicula, newItem: Pelicula): Boolean =
+        oldItem == newItem
 }

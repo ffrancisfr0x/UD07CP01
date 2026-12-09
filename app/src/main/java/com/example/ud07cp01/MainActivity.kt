@@ -1,6 +1,5 @@
 package com.example.ud07cp01
 
-import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
 import android.view.Menu
@@ -22,20 +21,18 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var adapter: PeliculaAdapter
 
-    private val peliculas = mutableListOf<Pelicula>()
+    // Lista inmutable: cada cambio crea una lista nueva y se envía al adapter con submitList
+    private var peliculas: List<Pelicula> = emptyList()
 
     private val editarLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { resultado ->
             if (resultado.resultCode == RESULT_OK) {
                 val datos = resultado.data ?: return@registerForActivityResult
-                val id = datos.getIntExtra(EditarActivity.EXTRA_ID, -1)
+                val id = datos.getIntExtra(EditarActivity.EXTRA_ID, EditarActivity.ID_INVALIDO)
                 val nuevoTitulo = datos.getStringExtra(EditarActivity.EXTRA_TITULO) ?: return@registerForActivityResult
+                if (id == EditarActivity.ID_INVALIDO) return@registerForActivityResult
 
-                val posicion = peliculas.indexOfFirst { it.id == id }
-                if (posicion != -1) {
-                    peliculas[posicion].titulo = nuevoTitulo
-                    adapter.notifyItemChanged(posicion)
-                }
+                actualizarLista(peliculas.map { if (it.id == id) it.copy(titulo = nuevoTitulo) else it })
             }
         }
 
@@ -51,7 +48,7 @@ class MainActivity : AppCompatActivity() {
         }
         setSupportActionBar(binding.toolbar)
 
-        adapter = PeliculaAdapter(peliculas) { pelicula -> abrirDetalle(pelicula) }
+        adapter = PeliculaAdapter { pelicula -> abrirDetalle(pelicula) }
         binding.rvPeliculas.layoutManager = LinearLayoutManager(this)
         binding.rvPeliculas.adapter = adapter
 
@@ -60,14 +57,21 @@ class MainActivity : AppCompatActivity() {
             binding.swipeRefresh.isRefreshing = false
         }
 
-        recargar()
+        cargarPeliculas()
     }
 
-    @SuppressLint("NotifyDataSetChanged")
+    private fun actualizarLista(nuevaLista: List<Pelicula>) {
+        peliculas = nuevaLista
+        adapter.submitList(nuevaLista)
+    }
+
+    private fun cargarPeliculas() {
+        actualizarLista(PeliculaProvider.listaCarga.toList())
+    }
+
     private fun recargar() {
-        peliculas.clear()
-        peliculas.addAll(PeliculaProvider.listaCarga.map { it.copy() })
-        adapter.notifyDataSetChanged()
+        cargarPeliculas()
+        Snackbar.make(binding.root, R.string.lista_recargada, Snackbar.LENGTH_SHORT).show()
     }
 
     private fun limpiar() {
@@ -76,40 +80,35 @@ class MainActivity : AppCompatActivity() {
             .setMessage(R.string.limpiar_mensaje)
             .setNegativeButton(R.string.cerrar, null)
             .setPositiveButton(R.string.aceptar) { _, _ ->
-                val cuantas = peliculas.size
-                peliculas.clear()
-                adapter.notifyItemRangeRemoved(0, cuantas)
+                actualizarLista(emptyList())
                 Snackbar.make(binding.root, R.string.lista_eliminada, Snackbar.LENGTH_SHORT).show()
             }
             .show()
     }
 
-    private fun eliminar(posicion: Int) {
-        val titulo = peliculas[posicion].titulo
+    private fun eliminar(pelicula: Pelicula) {
         AlertDialog.Builder(this)
-            .setTitle(getString(R.string.eliminar_titulo, titulo))
-            .setMessage(getString(R.string.eliminar_mensaje, titulo))
+            .setTitle(getString(R.string.eliminar_titulo, pelicula.titulo))
+            .setMessage(getString(R.string.eliminar_mensaje, pelicula.titulo))
             .setNegativeButton(R.string.cerrar, null)
             .setPositiveButton(R.string.aceptar) { _, _ ->
-                peliculas.removeAt(posicion)
-                adapter.notifyItemRemoved(posicion)
+                actualizarLista(peliculas.filterNot { it.id == pelicula.id })
+                Snackbar.make(
+                    binding.root,
+                    getString(R.string.pelicula_eliminada, pelicula.titulo),
+                    Snackbar.LENGTH_SHORT
+                ).show()
             }
             .show()
     }
 
     private fun abrirDetalle(p: Pelicula) {
         val intent = Intent(this, DetalleActivity::class.java)
-        intent.putExtra(DetalleActivity.EXTRA_TITULO, p.titulo)
-        intent.putExtra(DetalleActivity.EXTRA_DESCRIPCION, p.descripcion)
-        intent.putExtra(DetalleActivity.EXTRA_IMAGEN, p.imagen)
-        intent.putExtra(DetalleActivity.EXTRA_ANIO, p.anio)
-        intent.putExtra(DetalleActivity.EXTRA_DURACION, p.duracion)
-        intent.putExtra(DetalleActivity.EXTRA_NACIONALIDAD, p.nacionalidad)
+        intent.putExtra(DetalleActivity.EXTRA_PELICULA, p)
         startActivity(intent)
     }
 
-    private fun editar(posicion: Int) {
-        val p = peliculas[posicion]
+    private fun editar(p: Pelicula) {
         val intent = Intent(this, EditarActivity::class.java)
         intent.putExtra(EditarActivity.EXTRA_ID, p.id)
         intent.putExtra(EditarActivity.EXTRA_TITULO, p.titulo)
@@ -132,12 +131,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onContextItemSelected(item: MenuItem): Boolean {
-        val posicion = item.groupId
-        if (posicion !in peliculas.indices) return super.onContextItemSelected(item)
+        val pelicula = adapter.currentList.getOrNull(item.groupId)
+            ?: return super.onContextItemSelected(item)
 
         when (item.itemId) {
-            PeliculaAdapter.MENU_ELIMINAR -> eliminar(posicion)
-            PeliculaAdapter.MENU_EDITAR -> editar(posicion)
+            PeliculaAdapter.MENU_ELIMINAR -> eliminar(pelicula)
+            PeliculaAdapter.MENU_EDITAR -> editar(pelicula)
             else -> return super.onContextItemSelected(item)
         }
         return true

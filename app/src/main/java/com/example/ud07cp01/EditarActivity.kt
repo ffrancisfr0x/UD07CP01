@@ -13,6 +13,14 @@ class EditarActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        val id = intent.getIntExtra(EXTRA_ID, ID_INVALIDO)
+        if (id == ID_INVALIDO) {
+            setResult(RESULT_CANCELED)
+            finish()
+            return
+        }
+
         enableEdgeToEdge()
         binding = ActivityEditarBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -23,7 +31,6 @@ class EditarActivity : AppCompatActivity() {
         }
         setSupportActionBar(binding.toolbar)
 
-        val id = intent.getIntExtra(EXTRA_ID, -1)
         binding.ivPoster.setImageResource(intent.getIntExtra(EXTRA_IMAGEN, 0))
         binding.etTitulo.setText(intent.getStringExtra(EXTRA_TITULO) ?: "")
         binding.etTitulo.setSelection(binding.etTitulo.text.length)
@@ -51,5 +58,6 @@ class EditarActivity : AppCompatActivity() {
         const val EXTRA_ID = "ID"
         const val EXTRA_TITULO = "TITULO"
         const val EXTRA_IMAGEN = "IMAGEN"
+        const val ID_INVALIDO = -1
     }
 }
